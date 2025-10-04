@@ -1,0 +1,91 @@
+
+
+body {
+  font-family: "Noto Sans KR", Arial, sans-serif;
+  background: #fafafa;
+  color: #222;
+  margin: 0;
+}
+
+.container {
+  padding: 10px 12px;
+}
+
+/* 타이틀 */
+h1, h2, h3, h4 {
+  color: #333;
+  font-weight: 600;
+  margin: 8px 0 14px;
+}
+
+/* 카드  */
+.card {
+  border: 1px solid #ddd;
+  background: #fff;
+  padding: 10px;
+  border-radius: 4px;  }
+
+ /* 테이블 */
+.table {
+  font-size: 0.95rem;
+  background: #fff;
+  border: 1px solid #ddd;
+}
+.table th, .table td {
+  vertical-align: middle;
+  border-color: #e6e6e6 !important;
+  padding: 0.6rem 0.5rem;
+}
+.table thead th {
+  background: #f1f1f1;
+  font-weight: 600;
+}
+
+/* 링크/버튼 */
+a { text-decoration: none; }
+a:hover { text-decoration: underline; }
+.btn { border-radius: 4px; }
+
+/* 폼 */
+.form-label { font-weight: 600; }
+.form-control, .form-check-input {
+  border-radius: 4px;
+  border: 1px solid #ccc;
+}
+
+/* 유효성 표시 */
+.was-validated .form-control:invalid,
+.form-control.is-invalid { border-color: #d9534f; }
+.was-validated .form-control:valid,
+.form-control.is-valid { border-color: #5cb85c; }
+ 
+
+
+#preview li { margin-bottom: 4px; }
+
+
+.action-bar { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 10px; }
+ 
+
+ 
+
+
+/* 폰(<=768px)  */
+@media (max-width: 768px) {
+  .container { padding: 8px; }
+  h1.h4, .h4 { font-size: 1.1rem; text-align: center; }
+
+  .table { font-size: 0.86rem; }
+  .table th, .table td { padding: 0.5rem 0.4rem; }
+
+  .btn { padding: 0.4rem 0.6rem; font-size: 0.9rem; }
+  .form-control { padding: 0.45rem 0.6rem; font-size: 0.95rem; }
+
+  .d-flex.gap-2 { gap: .5rem !important; flex-wrap: wrap; }
+  .col-lg-8, .col-lg-4 { width: 100% !important; } /* Add/Edit에서 1열로 */
+}
+
+/* 데스크탑(>=769px): */
+@media (min-width: 769px) {
+  .table th, .table td { padding: 0.7rem 0.6rem; }
+}

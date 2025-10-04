@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>상품 상세 보기</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="my.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container my-4">
+    <h1 class="h4 mb-4">상품 상세(View)</h1>
+
+    <div id="detail" class="card mb-3">
+      <div class="card-body">
+        <!-- JS  -->
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a class="btn btn-success" href="add.html">추가</a>
+      <button id="btnDelete" class="btn btn-danger">삭제</button>
+      <a class="btn btn-secondary" href="index.html">목록</a>
+      <a id="btnEdit" class="btn btn-primary" href="#">수정</a>
+    </div>
+  </div>
+
+  <script>
+    //  storage   
+    const LS_KEY = 'items';
+    const loadItems = () => JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+    const saveItems = (arr) => localStorage.setItem(LS_KEY, JSON.stringify(arr));
+
+    // get id  
+    const id = new URLSearchParams(location.search).get('id');
+
+    function currency(n){ return '₩' + Number(n||0).toLocaleString(); }
+
+    function render(){
+      const item = loadItems().find(x => x.sku === id);
+      const el = document.querySelector('#detail .card-body');
+
+      if(!item){
+        el.innerHTML = `<p class="text-danger">해당 상품(SKU: ${id})을 찾을 수 없습니다.</p>
+                        <a class="btn btn-secondary mt-2" href="index.html">목록</a>`;
+        document.getElementById('btnDelete').disabled = true;
+        document.getElementById('btnEdit').classList.add('disabled');
+        return;
+      }
+
+      const vatRate = 0.10;
+      const feeWon = Math.round(item.price * (item.fee||0)/100);
+      const net = item.vatIncluded ? item.price/(1+vatRate) : item.price;
+      const profit = Math.round(net - item.purchase - feeWon);
+      const margin = item.price ? (profit/item.price*100) : 0;
+
+      el.innerHTML = `
+        <dl class="row mb-0">
+          <dt class="col-sm-3">SKU 코드번호</dt><dd class="col-sm-9">${item.sku}</dd>
+          <dt class="col-sm-3">상품명</dt><dd class="col-sm-9">${item.name}</dd>
+          <dt class="col-sm-3">매입가</dt><dd class="col-sm-9">${currency(item.purchase)}</dd>
+          <dt class="col-sm-3">판매가</dt><dd class="col-sm-9">${currency(item.price)}</dd>
+          <dt class="col-sm-3">수수료(%)</dt><dd class="col-sm-9">${(item.fee||0).toFixed(1)}%</dd>
+          <dt class="col-sm-3">부가세 포함</dt><dd class="col-sm-9">${item.vatIncluded ? '예' : '아니오'}</dd>
+          <dt class="col-sm-3">수수료(₩)</dt><dd class="col-sm-9">${currency(feeWon)}</dd>
+          <dt class="col-sm-3">순이익</dt><dd class="col-sm-9 ${profit<0?'text-danger':''}">${currency(profit)}</dd>
+          <dt class="col-sm-3">마진율</dt><dd class="col-sm-9 ${margin<0?'text-danger':''}">${margin.toFixed(1)}%</dd>
+        </dl>
+      `;
+
+      // edit 버튼 
+      document.getElementById('btnEdit').href = `edit.html?id=${encodeURIComponent(item.sku)}`;
+    }
+
+    //  delete 
+    document.getElementById('btnDelete').addEventListener('click', ()=>{
+      if(!confirm('게시물을 삭제할까요?')) return;
+      const list = loadItems().filter(x => x.sku !== id);
+      saveItems(list);
+      location.href = 'index.html';
+    });
+
+    document.addEventListener('DOMContentLoaded', render);
+  </script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>상품 재고 및 마진 관리_5wk </title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="my.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container mt-4">
+    <h2 class="mb-4 text-center">상품 재고 및 마진 관리</h2>
+
+    <!-- 추가 버튼 -->
+    <div class="mb-3 text-end">
+      <a href="add.html" class="btn btn-primary">추가</a>
+    </div>
+
+    <!-- 상품 테이블 -->
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered align-middle text-center">
+        <thead class="table-dark">
+          <tr>
+            <th>SKU 코드번호</th>
+            <th>상품명</th>
+            <th>매입가</th>
+            <th>판매가</th>
+            <th>수수료(부가세 포함)</th>
+            <th>마진율</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"> <!-- JS  --></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+
+// localStorage저장 
+    
+    const LS_KEY = 'items';
+    const loadItems = () => JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+    const saveItems = (arr) => localStorage.setItem(LS_KEY, JSON.stringify(arr));
+
+    //  최초 시드 데이터 
+    function seedOnce(){
+      if (loadItems().length) return;
+      const seed = [
+        { sku:"SKU001", name:"아디다스 바켄바우어 트랙탑", purchase:10000, price:15000, fee:12, vatIncluded:true },
+        { sku:"SKU002", name:"나이키 블랙 티셔츠",         purchase:12000, price:18000, fee:12, vatIncluded:true },
+        { sku:"SKU003", name:"켈빈 청바지",               purchase:20000, price:32000, fee:12, vatIncluded:true },
+        { sku:"SKU004", name:"조던 후드티",               purchase:18000, price:28000, fee:12, vatIncluded:true },
+        { sku:"SKU005", name:"나이키 운동화",             purchase:30000, price:45000, fee:12, vatIncluded:true },
+        { sku:"SKU006", name:"크록스 슬리퍼",             purchase: 8000, price:13000, fee:12, vatIncluded:true },
+        { sku:"SKU007", name:"노스페이스 백팩",           purchase:25000, price:40000, fee:12, vatIncluded:true },
+        { sku:"SKU008", name:"홀리램스 모자",             purchase: 7000, price:12000, fee:12, vatIncluded:true },
+        { sku:"SKU009", name:"미식축구 양말 세트",         purchase: 5000, price: 9000, fee:12, vatIncluded:true },
+        { sku:"SKU010", name:"NFL 셔츠",                 purchase:15000, price:25000, fee:12, vatIncluded:true }
+      ];
+      saveItems(seed);
+    }
+
+    //  계산(수수료·마진율) 
+    function calc(p){
+      const feeRate = (p.fee || 0) / 100;      // 입력은 % 값(예: 12)
+      const vatRate = 0.10;                    // 과제 단순화: 10%
+      const feeAmt  = Math.round((p.price || 0) * feeRate);
+      const net     = p.vatIncluded ? (p.price || 0) / (1 + vatRate) : (p.price || 0); // 공급가액
+      const profit  = Math.round(net - (p.purchase || 0) - feeAmt);
+      const margin  = (p.price && p.price > 0) ? (profit / p.price * 100) : 0;
+      return { feeAmt, profit, margin };
+    }
+
+    
+    function render(){
+      const list = loadItems();
+      const tb = document.getElementById('tbody');
+      tb.innerHTML = list.map(p=>{
+        const r = calc(p);
+        return `
+          <tr>
+            <td>${p.sku}</td>
+            <td><a href="view.html?id=${encodeURIComponent(p.sku)}">${p.name}</a></td>
+            <td>₩${(+p.purchase).toLocaleString()}</td>
+            <td>₩${(+p.price).toLocaleString()}</td>
+            <td>₩${r.feeAmt.toLocaleString()}</td>
+            <td class="${r.margin<0 ? 'text-danger' : ''}">${r.margin.toFixed(1)}%</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+ 
+    document.addEventListener('DOMContentLoaded', ()=>{
+      seedOnce();   //   샘플 10개 심기
+      render();     // localStorage의 최신 데이터 
+    });
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

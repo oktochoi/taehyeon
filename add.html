@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>상품 추가</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="my.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="index.html">상품 재고 및 마진 관리</a>
+    </div>
+  </nav>
+
+  <main class="container my-4">
+    <h1 class="h4 mb-3">상품 추가(Add)</h1>
+
+    <form id="addForm" class="needs-validation" novalidate>
+      <div class="row g-4">
+        <!-- 입력 폼 -->
+        <div class="col-lg-8">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="sku" class="form-label">SKU 코드번호 *</label>
+              <input id="sku" type="text" class="form-control" placeholder="예: SKU011"
+                     required pattern="^[A-Z0-9\-]{3,16}$">
+              <div class="invalid-feedback">대문자/숫자/하이픈 3~16자 형식이어야 합니다.</div>
+            </div>
+
+            <div class="col-md-8">
+              <label for="name" class="form-label">상품명 *</label>
+              <input id="name" type="text" class="form-control" placeholder="예: 화이트 티셔츠" required minlength="2">
+              <div class="invalid-feedback">상품명은 2자 이상 입력하세요.</div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="purchase" class="form-label">매입가(원) *</label>
+              <input id="purchase" type="number" class="form-control" min="0" step="1" value="0" required>
+              <div class="invalid-feedback">매입가는 0 이상이어야 합니다.</div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="price" class="form-label">판매가(원) *</label>
+              <input id="price" type="number" class="form-control" min="1" step="1" value="10000" required>
+              <div class="invalid-feedback">판매가는 1 이상이어야 합니다.</div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="fee" class="form-label">수수료(%) *</label>
+              <input id="fee" type="number" class="form-control" min="0" max="100" step="0.1" value="12" required>
+              <div class="invalid-feedback">수수료는 0~100 사이로 입력하세요.</div>
+            </div>
+
+            <div class="col-12">
+              <div class="form-check">
+                <input id="vatIncluded" class="form-check-input" type="checkbox" checked>
+                <label class="form-check-label" for="vatIncluded">판매가에 부가세(10%) 포함</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">확인</button>
+            <a class="btn btn-outline-secondary" href="index.html">취소</a>
+          </div>
+        </div>
+
+        <!-- 우측: 미리보기 -->
+        <div class="col-lg-4">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title mb-3">마진 미리보기</h5>
+              <ul class="list-unstyled mb-0" id="preview"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    //  LocalStorage 유틸  
+    const LS_KEY = 'items';
+    const loadItems = () => JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+    const saveItems = (arr) => localStorage.setItem(LS_KEY, JSON.stringify(arr));
+
+    // 다음 SKU  
+    function suggestNextSku(sku){
+      const m = String(sku).match(/^([A-Za-z\-]*)(\d+)$/);
+      if(!m) return sku + '001';
+      const [, prefix, num] = m;
+      const next = String(parseInt(num,10)+1).padStart(num.length,'0');
+      return prefix + next;
+    }
+
+    // 미리보기  
+    const els = {
+      purchase: document.getElementById('purchase'),
+      price: document.getElementById('price'),
+      fee: document.getElementById('fee'),
+      vatIncluded: document.getElementById('vatIncluded'),
+      preview: document.getElementById('preview')
+    };
+    function calcPreview(){
+      const purchase = +els.purchase.value || 0;
+      const price    = +els.price.value || 0;
+      const feeRate  = (+els.fee.value || 0) / 100;
+      const vatRate  = 0.10;
+      const net      = els.vatIncluded.checked ? price/(1+vatRate) : price;
+      const feeWon   = price * feeRate;
+      const profit   = Math.round(net - purchase - feeWon);
+      const margin   = price ? (profit/price*100) : 0;
+
+      els.preview.innerHTML = `
+        <li>공급가액(부가세 제외): <b>₩${Math.round(net).toLocaleString()}</b></li>
+        <li>수수료(₩): <b>₩${Math.round(feeWon).toLocaleString()}</b> (${(feeRate*100).toFixed(1)}%)</li>
+        <li class="${profit<0?'text-danger':''}">순이익: <b>₩${profit.toLocaleString()}</b></li>
+        <li class="${margin<0?'text-danger':''}">마진율: <b>${margin.toFixed(1)}%</b></li>
+      `;
+    }
+    ['input','change'].forEach(ev=>{
+      els.purchase.addEventListener(ev, calcPreview);
+      els.price.addEventListener(ev, calcPreview);
+      els.fee.addEventListener(ev, calcPreview);
+      els.vatIncluded.addEventListener(ev, calcPreview);
+    });
+    calcPreview();
+
+    //  제출 처리  
+    const form = document.getElementById('addForm');
+    form.addEventListener('submit', (e)=>{
+      // 판매가 >= 매입가
+      const purchase = +document.getElementById('purchase').value || 0;
+      const price    = +document.getElementById('price').value || 0;
+      const priceEl  = document.getElementById('price');
+      priceEl.setCustomValidity(price < purchase ? '판매가는 매입가보다 크거나 같아야 합니다.' : '');
+
+      if(!form.checkValidity()){
+        e.preventDefault(); e.stopPropagation();
+        form.classList.add('was-validated');
+        return;
+      }
+
+      e.preventDefault();
+      const sku  = document.getElementById('sku').value.trim();
+      const name = document.getElementById('name').value.trim();
+      const fee  = +document.getElementById('fee').value || 0;
+      const vatIncluded = document.getElementById('vatIncluded').checked;
+
+      const items = loadItems();
+
+      // SKU  
+      if(items.some(x => x.sku.toUpperCase() === sku.toUpperCase())){
+        const next = suggestNextSku(sku);
+        alert(`SKU가 중복되었습니다. 중복되어 ${next} 부터 가능합니다.`);
+        document.getElementById('sku').value = next;
+        return;
+      }
+
+      items.push({ sku, name, purchase, price, fee, vatIncluded });
+      saveItems(items);
+
+      alert('게시물이 추가됩니다');
+      location.href = 'index.html';
+    });
+  });
+  </script>
+</body>
+</html>
